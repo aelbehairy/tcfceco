@@ -3,7 +3,7 @@
   "version":"1.0.0",
   "private":true,
   "type":"module",
-  "scripts":{"extract":"node scripts/extract.mjs","validate":"node scripts/validate.mjs","start":"node scripts/serve.mjs","test":"node --test tests/*.test.mjs"},
+  "scripts":{"extract":"node scripts/extract.mjs","validate":"node scripts/validate.mjs","start":"node scripts/serve.mjs","test":"node --test tests/*.test.mjs","r2:upload":"node scripts/upload-r2.mjs"},
   "dependencies":{"playwright":"^1.51.1"},
   "engines":{"node":">=20"}
 }

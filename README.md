@@ -51,3 +51,15 @@ The import preserves rendered content; if a question or explanation cannot be re
 The app supports overview, filtering by level/test, learning with answer explanations, flashcards, timed practice, local notes, saved questions, mistakes and a daily study goal. It shows practice points based on imported weights, not official NCLC certification. Progress stays in local browser storage. It does not copy user accounts or server-side functionality.
 
 Use the data only within the copying permission granted by the owner. Keep the data, media and app private unless the owner separately authorizes distribution. Do not push them to a public repository; the `.gitignore` intentionally excludes downloaded data and media. If the owner can supply a full source export or repository, that is the preferred way to transfer the entire dataset exactly.
+
+## Host the app data in Cloudflare R2
+
+The GitHub Pages workflow publishes the app code only. To serve the locally generated question bank and media from R2:
+
+1. Create a standard R2 bucket and enable public access. Use its `r2.dev` URL for initial testing; Cloudflare recommends a custom domain for production.
+2. Create R2 S3 API credentials scoped to this bucket. Install and configure AWS CLI v2 locally, then set `R2_ACCOUNT_ID`, `R2_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` in your shell. Never commit or share the credentials.
+3. Run `npm run r2:upload`. This uploads `web/media/`, `web/data/questions.json`, and `web/data/audit.json`, and sets CORS for the GitHub Pages site and local development.
+4. Set the `asset-base-url` meta tag in `web/index.html` to the bucket's public base URL, for example `https://pub-<bucket-id>.r2.dev`. Keep the trailing slash optional.
+5. Commit and push the app change so the Pages workflow redeploys. The question and media files stay in R2, not in GitHub.
+
+The bucket must be publicly readable for this public static app to load the files. The upload script does not enable public access; do that in the Cloudflare dashboard. Only publish content you have permission to distribute.
