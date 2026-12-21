@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>French Practice Studio</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside><div class="brand"><div class="mark">F</div><div><strong>French Practice</strong><small>TCF Canada studio</small></div></div>
+<nav aria-label="Study navigation">
+<button data-view="dashboard" class="active">Overview</button>
+<button data-view="learn">Learn</button>
+<button data-view="practice">Flashcards</button>
+<button data-view="exam">Exam practice</button>
+<button data-view="review">Mistakes &amp; saved</button>
+<button data-view="plan">Study plan</button>
+</nav>
+<div class="aside-foot"><span class="status-dot"></span> <span id="dataStatus">Checking dataset…</span></div></aside>
+<main>
+<header class="top"><div><span class="eyebrow">YOUR STUDY SPACE</span><h1 id="heading">Overview</h1></div><div class="mode"><button data-mode="CO" class="active">Listening</button><button data-mode="CE">Reading</button></div></header>
+<section id="notice" class="notice" hidden></section>
+<section id="content" aria-live="polite"></section>
+</main></div>
+<script type="module" src="app.js"></script></body></html>
