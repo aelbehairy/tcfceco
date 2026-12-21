@@ -1,7 +1,8 @@
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=(key,otherwise)=>{try{return JSON.parse(localStorage.getItem(key))??otherwise;}catch{return otherwise}};
-const assetBaseUrl=document.querySelector('meta[name="asset-base-url"]')?.content.trim();
+const isLocalHost=['localhost','127.0.0.1','::1','[::1]'].includes(location.hostname);
+const assetBaseUrl=isLocalHost?'':document.querySelector('meta[name="asset-base-url"]')?.content.trim();
 const assetUrl=path=>assetBaseUrl?new URL(path,assetBaseUrl.replace(/\/+$/,'')+'/').href:path;
 let progress=read('fps-progress-v1',{}),plan=read('fps-plan-v1',{}),questions=[],mode='CO',view='dashboard',test='all',level='all',session=null,lang='en',examTimer;
 const save=()=>localStorage.setItem('fps-progress-v1',JSON.stringify(progress));
