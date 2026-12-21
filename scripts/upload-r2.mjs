@@ -29,15 +29,6 @@ if (mediaFiles.length === 0) {
 await Promise.all([access(questionFile), access(auditFile)]);
 
 const endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
-const cors = JSON.stringify({
-  CORSRules: [{
-    AllowedOrigins: ['https://aelbehairy.github.io', 'http://localhost:4173'],
-    AllowedMethods: ['GET', 'HEAD'],
-    AllowedHeaders: ['*'],
-    ExposeHeaders: ['ETag', 'Accept-Ranges', 'Content-Length', 'Content-Range'],
-    MaxAgeSeconds: 3600,
-  }],
-});
 
 function runAws(args) {
   const result = spawnSync('aws', ['--endpoint-url', endpoint, '--region', 'auto', ...args], {
@@ -50,12 +41,6 @@ function runAws(args) {
     throw new Error(`AWS CLI failed with exit status ${result.status ?? 'unknown'}`);
   }
 }
-
-runAws([
-  's3api', 'put-bucket-cors',
-  '--bucket', bucket,
-  '--cors-configuration', cors,
-]);
 
 runAws([
   's3', 'sync',

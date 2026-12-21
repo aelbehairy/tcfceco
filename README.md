@@ -58,8 +58,22 @@ The GitHub Pages workflow publishes the app code only. To serve the locally gene
 
 1. Create a standard R2 bucket and enable public access. Use its `r2.dev` URL for initial testing; Cloudflare recommends a custom domain for production.
 2. Create R2 S3 API credentials scoped to this bucket. Install and configure AWS CLI v2 locally, then set `R2_ACCOUNT_ID`, `R2_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` in your shell. Never commit or share the credentials.
-3. Run `npm run r2:upload`. This uploads `web/media/`, `web/data/questions.json`, and `web/data/audit.json`, and sets CORS for the GitHub Pages site and local development.
-4. Set the `asset-base-url` meta tag in `web/index.html` to the bucket's public base URL, for example `https://pub-<bucket-id>.r2.dev`. Keep the trailing slash optional.
-5. Commit and push the app change so the Pages workflow redeploys. The question and media files stay in R2, not in GitHub.
+3. Run `npm run r2:upload`. This uploads `web/media/`, `web/data/questions.json`, and `web/data/audit.json`.
+4. In the bucket's **Settings → CORS Policy**, add this policy:
 
-The bucket must be publicly readable for this public static app to load the files. The upload script does not enable public access; do that in the Cloudflare dashboard. Only publish content you have permission to distribute.
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://aelbehairy.github.io", "http://localhost:4173"],
+       "AllowedMethods": ["GET", "HEAD"],
+       "AllowedHeaders": ["*"],
+       "ExposeHeaders": ["ETag"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+5. Set the `asset-base-url` meta tag in `web/index.html` to the bucket's public base URL, for example `https://pub-<bucket-id>.r2.dev`. Keep the trailing slash optional.
+6. Commit and push the app change so the Pages workflow redeploys. The question and media files stay in R2, not in GitHub.
+
+The bucket must be publicly readable for this public static app to load the files. The upload script does not enable public access or configure CORS; do those in the Cloudflare dashboard. Only publish content you have permission to distribute.
