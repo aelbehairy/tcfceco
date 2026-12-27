@@ -6,9 +6,9 @@ const assetBaseUrl=isLocalHost?'':document.querySelector('meta[name="asset-base-
 const assetUrl=path=>assetBaseUrl?new URL(path,assetBaseUrl.replace(/\/+$/,'')+'/').href:path;
 let progress=read('fps-progress-v1',{}),plan=read('fps-plan-v1',{}),questions=[],mode='CO',view='dashboard',test='all',level='all',session=null,lang='en',examTimer;
 let examFilter='all';
-const filterRows=(rows,f)=>f==='new'?rows.filter(q=>!repeatTests(q).length):f==='repeated'?rows.filter(q=>repeatTests(q).length):rows;
+const filterRows=(rows,f)=>f==='new'?rows.filter(q=>!repeatTests(q).length):f==='repeated'?rows.filter(q=>repeatTests(q).length):f==='firstrepeat'?rows.filter(q=>repeatTests(q).length&&!repeatTests(q).some(t=>t<q.test)):rows;
 const examRows=rows=>view==='exam'||view==='practice'?filterRows(rows,examFilter):rows;
-function repeatFilterUI(){const all=dataFor(),counts={all:all.length,new:filterRows(all,'new').length,repeated:filterRows(all,'repeated').length},labels={all:'All questions',new:'New only',repeated:'Repeated in other tests'};return `<div class="examfilter">${Object.keys(labels).map(k=>`<button data-examfilter="${k}" class="${examFilter===k?'active':''}">${labels[k]} <small>${counts[k]}</small></button>`).join('')}</div>`}
+function repeatFilterUI(){const all=dataFor(),counts={all:all.length,new:filterRows(all,'new').length,repeated:filterRows(all,'repeated').length,firstrepeat:filterRows(all,'firstrepeat').length},labels={all:'All questions',new:'New only',repeated:'Repeated in other tests',firstrepeat:'Repeated later, not in earlier tests'};return `<div class="examfilter">${Object.keys(labels).map(k=>`<button data-examfilter="${k}" class="${examFilter===k?'active':''}">${labels[k]} <small>${counts[k]}</small></button>`).join('')}</div>`}
 function connectRepeatFilter(){document.querySelectorAll('[data-examfilter]').forEach(b=>b.onclick=()=>{examFilter=b.dataset.examfilter;render()})}
 const save=()=>localStorage.setItem('fps-progress-v1',JSON.stringify(progress));
 const get=q=>progress[q.id]??={seen:false,correct:0,wrong:0,saved:false,note:''};
