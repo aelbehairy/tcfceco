@@ -4,3 +4,5 @@
 .dupinfo{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:10px 32px;margin-top:14px;padding:14px 16px;background:white;border:1px solid var(--line);border-radius:14px;font-size:16px;font-weight:700}
 .dupinfo strong{font-size:22px;margin-right:4px}
 .dupinfo small{font-size:13px;font-weight:700}
+.examfilter{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+.examfilter small{color:inherit;opacity:.75;margin-left:4px}

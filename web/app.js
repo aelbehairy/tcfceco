@@ -5,11 +5,16 @@ const isLocalHost=['localhost','127.0.0.1','::1','[::1]'].includes(location.host
 const assetBaseUrl=isLocalHost?'':document.querySelector('meta[name="asset-base-url"]')?.content.trim();
 const assetUrl=path=>assetBaseUrl?new URL(path,assetBaseUrl.replace(/\/+$/,'')+'/').href:path;
 let progress=read('fps-progress-v1',{}),plan=read('fps-plan-v1',{}),questions=[],mode='CO',view='dashboard',test='all',level='all',session=null,lang='en',examTimer;
+let examFilter='all';
+const filterRows=(rows,f)=>f==='new'?rows.filter(q=>!repeatTests(q).length):f==='repeated'?rows.filter(q=>repeatTests(q).length):rows;
+const examRows=rows=>view==='exam'||view==='practice'?filterRows(rows,examFilter):rows;
+function repeatFilterUI(){const all=dataFor(),counts={all:all.length,new:filterRows(all,'new').length,repeated:filterRows(all,'repeated').length},labels={all:'All questions',new:'New only',repeated:'Repeated in other tests'};return `<div class="examfilter">${Object.keys(labels).map(k=>`<button data-examfilter="${k}" class="${examFilter===k?'active':''}">${labels[k]} <small>${counts[k]}</small></button>`).join('')}</div>`}
+function connectRepeatFilter(){document.querySelectorAll('[data-examfilter]').forEach(b=>b.onclick=()=>{examFilter=b.dataset.examfilter;render()})}
 const save=()=>localStorage.setItem('fps-progress-v1',JSON.stringify(progress));
 const get=q=>progress[q.id]??={seen:false,correct:0,wrong:0,saved:false,note:''};
 const textMode=()=>mode==='CO'?'Listening':'Reading';
 const navNames={dashboard:'Overview',learn:'Learn',practice:'Flashcards',exam:'Exam practice',review:'Mistakes & saved',plan:'Study plan'};
-const match=()=>questions.filter(q=>q.mode===mode&&(test==='all'||q.test===Number(test))&&(level==='all'||q.level===level));
+const match=()=>examRows(questions.filter(q=>q.mode===mode&&(test==='all'||q.test===Number(test))&&(level==='all'||q.level===level)));
 const dataFor=()=>questions.filter(q=>q.mode===mode);
 const fmtDate=()=>new Date().toISOString().slice(0,10);
 function notice(msg){$('notice').hidden=!msg;$('notice').textContent=msg||''}
@@ -28,11 +33,12 @@ function render(){
   $('continue').onclick=()=>setView('learn');$('alltests').onclick=()=>setView('exam');connectTestGrid();return;
  }
  if(view==='learn'||view==='practice'){
-  el.innerHTML=`<div class="card"><h2>${view==='learn'?'Study the question bank':'Recall and review'}</h2><p class="muted">${view==='learn'?'Pick an answer to see the explanation. Wrong answers are saved to Mistakes &amp; saved.':'Answer first, then get feedback from the imported answer key.'}</p>${filterUI()}<div class="section-head"><span>${match().length} matching questions</span><button id="start" class="primary" ${match().length?'':'disabled'}>Start ${view==='learn'?'learning':'practice'}</button></div></div><div class="card"><h3>Choose a test</h3><br>${testGrid()}</div>`;
-  connectFilters();$('start').onclick=()=>start(match(),view);connectTestGrid();return;
+  el.innerHTML=`<div class="card"><h2>${view==='learn'?'Study the question bank':'Recall and review'}</h2><p class="muted">${view==='learn'?'Pick an answer to see the explanation. Wrong answers are saved to Mistakes &amp; saved.':'Answer first, then get feedback from the imported answer key.'}</p>${filterUI()}${view==='practice'?repeatFilterUI():''}<div class="section-head"><span>${match().length} matching questions</span><button id="start" class="primary" ${match().length?'':'disabled'}>Start ${view==='learn'?'learning':'practice'}</button></div></div><div class="card"><h3>Choose a test</h3><br>${testGrid()}</div>`;
+  connectFilters();connectRepeatFilter();$('start').onclick=()=>start(match(),view);connectTestGrid();return;
  }
  if(view==='exam'){
-  el.innerHTML=`<div class="card"><div class="section-head"><div><h2>${textMode()} exam practice</h2><p class="muted">39 questions · ${mode==='CO'?'35':'60'} minutes · practice score only</p></div></div>${testGrid()}</div>`;connectTestGrid();return;
+  el.innerHTML=`<div class="card"><div class="section-head"><div><h2>${textMode()} exam practice</h2><p class="muted">${examFilter==='all'?`39 questions · ${mode==='CO'?'35':'60'} minutes`:'Time is scaled to the number of questions'} · practice score only</p></div></div>${repeatFilterUI()}${testGrid()}</div>`;
+  connectRepeatFilter();connectTestGrid();return;
  }
  if(view==='review'){
   const list=dataFor().filter(q=>get(q).wrong||get(q).saved||get(q).note);
@@ -46,9 +52,9 @@ function render(){
   $('saveplan').onclick=()=>{plan={date:$('date').value,goal:$('goal').value};localStorage.setItem('fps-plan-v1',JSON.stringify(plan));render()};return;
  }
 }
-function testGrid(){const all=dataFor(),tests=Array.from({length:43},(_,i)=>i+1);return `<div class="testgrid">${tests.map(t=>{const q=all.filter(x=>x.test===t),seen=q.filter(x=>get(x).seen).length;return `<button data-test="${t}" ${q.length?'':'disabled'}><strong>Test ${String(t).padStart(2,'0')}</strong><small>${q.length?seen+' / '+q.length+' reviewed':'Not imported'}</small></button>`}).join('')}</div>`}
-function connectTestGrid(){document.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>{const t=Number(b.dataset.test),qs=questions.filter(q=>q.mode===mode&&q.test===t);start(qs,view==='exam'?'exam':view==='practice'?'practice':'learn')})}
-function start(rows,kind){if(!rows?.length)return;let list=[...rows].sort((a,b)=>a.test-b.test||a.number-b.number);if(kind==='practice')list.sort((a,b)=>(get(b).wrong-get(b).correct)-(get(a).wrong-get(a).correct));session={list,kind,i:0,answers:{},revealed:{},deadline:kind==='exam'?Date.now()+(mode==='CO'?35:60)*60000:null,finished:false};lang='en';renderQuestion();if(kind==='exam'){clearInterval(examTimer);examTimer=setInterval(updateTimer,1000);updateTimer()}}
+function testGrid(){const all=dataFor(),tests=Array.from({length:43},(_,i)=>i+1);return `<div class="testgrid">${tests.map(t=>{const q=examRows(all.filter(x=>x.test===t)),seen=q.filter(x=>get(x).seen).length;return `<button data-test="${t}" ${q.length?'':'disabled'}><strong>Test ${String(t).padStart(2,'0')}</strong><small>${q.length?seen+' / '+q.length+' reviewed':(all.some(x=>x.test===t)?'None in this filter':'Not imported')}</small></button>`}).join('')}</div>`}
+function connectTestGrid(){document.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>{const t=Number(b.dataset.test),qs=examRows(questions.filter(q=>q.mode===mode&&q.test===t));start(qs,view==='exam'?'exam':view==='practice'?'practice':'learn')})}
+function start(rows,kind){if(!rows?.length)return;let list=[...rows].sort((a,b)=>a.test-b.test||a.number-b.number);if(kind==='practice')list.sort((a,b)=>(get(b).wrong-get(b).correct)-(get(a).wrong-get(a).correct));session={list,kind,i:0,answers:{},revealed:{},deadline:kind==='exam'?Date.now()+Math.ceil((mode==='CO'?35:60)*list.length/39)*60000:null,finished:false};lang='en';renderQuestion();if(kind==='exam'){clearInterval(examTimer);examTimer=setInterval(updateTimer,1000);updateTimer()}}
 function updateTimer(){if(!session||session.kind!=='exam'||session.finished)return;const left=Math.max(0,Math.ceil((session.deadline-Date.now())/1000));if($('timer'))$('timer').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(left===0)finish()}
 function media(items=[]){return items.filter(m=>m.path&&/^media\/[a-z0-9]+\.[a-z0-9]+$/i.test(m.path)).map(m=>{const src=esc(assetUrl(m.path));return m.kind==='audio'?`<audio controls preload="none" src="${src}"></audio>`:`<img loading="lazy" src="${src}" alt="${esc(m.alt||'Question image')}">`}).join('')}
 function sections(q){const list=q.explanations?.[lang]||[];return list.filter(x=>!['TRANSCRIPT','PASSAGE'].includes(x.title.toUpperCase())).map(s=>`<h3>${esc(s.title)}</h3><p>${esc(s.content)}</p>`).join('')||'<p class="muted">Explanation not imported.</p>'}
